@@ -3216,6 +3216,25 @@ const l20In=onInput;onInput=function(e){const t=e.target;if(t.id==='sv-env'){SV.
 const l20Cov=pCoverage;pCoverage=function(){return pService()+l20Cov()};
 GROUP.service='execution';
 const exe=NAV.find(n=>n.id==='execution');exe.sub.splice(1,0,['service','sv-rank','Request ranking'],['service','sv-esc','Escalations and response'],['service','sv-cp','Critical path and slips']);
+
+/* anchors land below the sticky header even if the layout shifts after load */
+const l21Go=go;let USERMOVE=0;['wheel','touchmove','keydown'].forEach(ev=>window.addEventListener(ev,()=>{USERMOVE=Date.now()},{passive:true}));
+go=function(id,anchor){const t0=Date.now();l21Go(id,anchor);if(!anchor)return;[160,450,900,1600].forEach(ms=>setTimeout(()=>{if(CUR!==id||USERMOVE>t0)return;const el=document.getElementById(anchor);if(!el)return;const H=document.querySelector('header.top').offsetHeight+12,top=el.getBoundingClientRect().top;if(Math.abs(top-H)>6)window.scrollTo(0,top+window.scrollY-H)},ms))};
+
+/* roadmap status card: show each project against today's month instead of a bare count */
+function roadSvg(ps){const w=260,rh=9,top=14,h=top+ps.length*rh+16,x0=4,ww=w-x0-6,mx=14,X=m=>x0+m/mx*ww;
+ let s=svgOpen(w,h,`Each project on the 12-month plan. Today is month ${RM}.`);
+ [0,3,6,9,12].forEach(m=>s+=`<text x="${X(m)}" y="9" text-anchor="${m===0?'start':'middle'}" font-size="9" fill="${C.muted}">M${m}</text>`);
+ ps.forEach((p,i)=>{const t=p.t,y=top+i*rh,a=X(t.es),b=X(t.ef),cut=Math.min(b,Math.max(a,X(RM))),col=p.c==='bad'?C.red:p.c==='warn'?'#c98a00':C.navy;
+  s+=`<rect x="${a}" y="${y}" width="${Math.max(2,b-a)}" height="6" rx="2" fill="#dfe6eb"><title>${t.id} ${esc(SHORT[t.id]||t.n)}: month ${t.es} to ${t.ef}, ${p.st.toLowerCase()}</title></rect><rect x="${a}" y="${y}" width="${Math.max(0,cut-a)}" height="6" rx="2" fill="${col}"/>`});
+ const yb=top+ps.length*rh;
+ s+=`<line x1="${X(RM)}" x2="${X(RM)}" y1="11" y2="${yb}" stroke="${C.red}" stroke-width="1.5"/><text x="${X(RM)-3}" y="${yb+11}" text-anchor="end" font-size="9" font-weight="bold" fill="${C.red}">Today, M${RM}</text><line x1="${X(12)}" x2="${X(12)}" y1="11" y2="${yb}" stroke="${C.navy}" stroke-dasharray="2 2"/><text x="${X(12)-3}" y="${yb+11}" text-anchor="end" font-size="9" fill="${C.navy}">Year-one review</text></svg>`;return s}
+const l22Sig=signals;signals=function(){const h=l22Sig(),ps=projects();
+ const done=ps.filter(p=>p.st==='Delivered'||p.st==='Benefits checked').length,prog=ps.filter(p=>p.st==='In progress').length,ns=ps.length-done-prog,late=ps.filter(p=>p.c!=='good').length;
+ const nxt=ps.filter(p=>p.t.ef>RM).sort((a,b)=>a.t.ef-b.t.ef)[0],gate=nxt?`Next gate, month ${nxt.t.ef}: ${esc(nxt.meta.gate||nxt.t.n)}.`:'All project gates are passed.';
+ const sub=`${ns} not started. ${late?`${late} ${late>1?'projects are':'project is'} late or moved by capacity.`:'None late, none moved by team capacity.'} ${gate}`;
+ return h.replace(/(<h3>Roadmap status<\/h3>)<b class="sig-n">[^<]*<\/b><p>[\s\S]*?<\/p><div class="stk">[\s\S]*?<\/div>(<button)/,
+  `$1<b class="sig-n">${done} done, ${prog} in progress</b><p>${sub}</p><div>${roadSvg(ps)}</div><small class="note">Each bar is one project. Dark is time already worked, light is still to come.</small>$2`)};
 })();
 
 init();
